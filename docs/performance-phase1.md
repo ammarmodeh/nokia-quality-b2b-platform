@@ -56,3 +56,22 @@ node scripts/perf/benchEndpoints.js . 5077   # starts the server on the local pe
   covers in-app navigation only. A full reload re-downloads the summary once.
 - The `AssessmentFormStepper` client test fails at module load (pre-existing, unrelated: full
   `@mui/icons-material` barrel import in `AssessmentForm.jsx`).
+
+## Phase 1b — bundle and reload
+
+| Layer | Change |
+|---|---|
+| Bundle | Spreadsheet libraries (`xlsx`, `xlsx-js-style`, ~850 KB each) load on first export instead of with the page: `exportRows`, `exportTasks`, `downloadTemplate`, `helpers.exportToExcel` and the violation tracker export are now async with a dynamic `import()`. |
+| Bundle | `ViolationSessionDialogs` lazy-loads its five dialogs and mounts each from its first open (closing still animates). |
+| Bundle | Dashboard starts the tracker chunk download on mount instead of after the data arrives; once signed in, the app prefetches the Dashboard and DVOC Installations chunks when idle. |
+| Client | `api/persistCache.js` — task summaries are also stored in IndexedDB (per signed-in user, newest 6 ranges, cleared on logout). A full page reload paints from disk and revalidates with `If-None-Match` (304). |
+
+JS needed per page (raw, production build):
+
+| Page | Before | After |
+|---|---|---|
+| DVOC Installations | 1,647 KB | 791 KB |
+| Dashboard (page + tracker) | ~2,600 KB | ~1,100 KB |
+
+Full reload of the dashboard on the perf dataset: before, the 14 MB all-time summary was downloaded again (~1.5–1.8 s server time).
+After, the task request returns 304 in ~40 ms and rows come from IndexedDB. Only the very first visit on a device still pays the full download.

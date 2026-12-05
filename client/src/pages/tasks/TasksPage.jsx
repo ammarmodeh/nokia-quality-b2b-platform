@@ -2,6 +2,7 @@ import DataMenu from "../../components/dataio/DataMenu";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams, Link as RouterLink } from "react-router-dom";
 import { useSelector } from "react-redux";
+import { toast } from "sonner";
 import { Autocomplete, Box, Button, Divider, IconButton, InputBase, ListItemIcon, Menu, MenuItem, Popover, Switch, TextField, Typography } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import SearchIcon from "@mui/icons-material/Search";
@@ -138,12 +139,41 @@ const TasksPage = () => {
   const [error, setError] = useState(null);
   const [refresh, setRefresh] = useState(0);
   const [openId, setOpenId] = useState(null);
+  const [fetchedTask, setFetchedTask] = useState(null);
   // ?task=<id> opens that task (links from custom tables and the calendar)
-  const [deepLink] = useSearchParams();
+  const [deepLink, setDeepLink] = useSearchParams();
   const linkedTask = deepLink.get("task");
   useEffect(() => {
     if (linkedTask) setOpenId(linkedTask);
   }, [linkedTask]);
+
+  // If a task is selected by deep link or search but not loaded in the active date window, fetch it directly
+  useEffect(() => {
+    if (!openId) {
+      setFetchedTask(null);
+      return undefined;
+    }
+    const found = tasks.find((t) => t._id === openId);
+    if (found) {
+      setFetchedTask(null);
+      return undefined;
+    }
+    let cancelled = false;
+    api
+      .get(`/tasks/get-task/${openId}`)
+      .then(({ data }) => {
+        if (!cancelled && data) setFetchedTask(data);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setFetchedTask(null);
+        // say why nothing opened instead of failing silently
+        toast.error(err?.response?.status === 404 ? "That task no longer exists" : "Couldn't open that task. Check your connection and try again.", { id: `open-task-${openId}` });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [openId, tasks]);
   const [selection, setSelection] = useState([]);
   const [addOpen, setAddOpen] = useState(false);
   const [editTask, setEditTask] = useState(null);
@@ -194,7 +224,7 @@ const TasksPage = () => {
     for (const t of filterTasks(tasks, { ...f, acc: [] }, me?._id)) c[accountabilityOf(t)] = (c[accountabilityOf(t)] || 0) + 1;
     return c;
   }, [tasks, f, me?._id]);
-  const openTask = useMemo(() => tasks.find((t) => t._id === openId) || null, [tasks, openId]);
+  const openTask = useMemo(() => tasks.find((t) => t._id === openId) || fetchedTask || null, [tasks, openId, fetchedTask]);
 
   const counts = useMemo(() => {
     const c = Object.fromEntries(STATUSES.map((s) => [s.value, 0]));
@@ -347,7 +377,15 @@ const TasksPage = () => {
       <TaskSheet
         task={openTask}
         open={Boolean(openTask)}
-        onClose={() => setOpenId(null)}
+        onClose={() => {
+          setOpenId(null);
+          setFetchedTask(null);
+          if (deepLink.get("task")) {
+            const next = new URLSearchParams(deepLink);
+            next.delete("task");
+            setDeepLink(next, { replace: true });
+          }
+        }}
         users={users}
         onPatch={(id, patch) => patchOne(id, patch)}
         onEdit={(t) => setEditTask(t)}

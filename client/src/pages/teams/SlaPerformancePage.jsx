@@ -234,9 +234,9 @@ const SlaPerformancePage = () => {
   const onSort = (key) => setSort((x) => (x.key === key ? { key, dir: x.dir === "asc" ? "desc" : "asc" } : { key, dir: key === "teamName" || key === "rank" ? "asc" : "desc" }));
   const periodLabel = period ? `${period.label} · ${period.sub}` : "All time";
 
-  const onExport = () => {
+  const onExport = async () => {
     try {
-      const name = exportRows(visible, [
+      const name = await exportRows(visible, [
         ["Rank", (r) => r.rank],
         ["Team", (r) => r.teamName],
         ["Team code", (r) => r.teamCode],

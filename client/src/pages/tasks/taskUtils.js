@@ -122,3 +122,62 @@ export const groupKeyFor = (t, by) => {
 export const taskTitle = (t) => t.customerName || `Request ${t.requestNumber ?? ""}`.trim();
 
 export const fmtDate = (d) => (d ? new Date(d).toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" }) : "—");
+
+const toArr = (v) => (Array.isArray(v) ? v.filter(Boolean) : v ? [v] : []);
+
+/**
+ * Formats a DVOC installation task into a readable WhatsApp text message,
+ * matching all sections rendered in the right pane.
+ */
+export const formatTaskWhatsApp = (t) => {
+  if (!t) return "";
+  const nps = npsType(t.evaluationScore);
+  const npsLabel = nps ? `${nps.label} · ${t.evaluationScore}` : (t.evaluationScore != null ? String(t.evaluationScore) : null);
+
+  const lines = [
+    `*📋 DVOC INSTALLATION TASK*`,
+    `📌 *SLID:* ${t.slid || "—"}`,
+    t.requestNumber ? `🔢 *Request #:* ${t.requestNumber}` : null,
+    `🏷️ *Status:* ${t.status || "Todo"} | *Priority:* ${t.priority || "Not specified"}`,
+    ``,
+    `*━━━ 👤 CUSTOMER ━━━*`,
+    t.customerName ? `👤 *Name:* ${t.customerName}` : null,
+    t.contactNumber ? `📱 *Contact:* ${t.contactNumber}` : null,
+    t.customerType ? `🏷️ *Type:* ${t.customerType}` : null,
+    (t.governorate || t.district) ? `📍 *Location:* ${[t.governorate, t.district].filter(Boolean).join(" · ")}` : null,
+    ``,
+    `*━━━ 📊 SURVEY ━━━*`,
+    npsLabel ? `⭐ *Score:* ${npsLabel}` : null,
+    t.contractDate ? `📅 *Request Date:* ${fmtDate(t.contractDate)}` : null,
+    t.feDate ? `📅 *Creation Date:* ${fmtDate(t.feDate)}` : null,
+    (t.inDate || t.appDate) ? `🚚 *Dispatch Date:* ${fmtDate(t.inDate || t.appDate)}` : null,
+    t.closeDate ? `✅ *Completion Date:* ${fmtDate(t.closeDate)}` : null,
+    t.pisDate ? `🚀 *PIS Date:* ${fmtDate(t.pisDate)}` : null,
+    t.interviewDate ? `📆 *Interview Date:* ${fmtDate(t.interviewDate)}` : null,
+    t.technicalTeamEvaluation != null ? `🔧 *Technical Team:* ${t.technicalTeamEvaluation}` : null,
+    t.serviceEvaluation != null ? `📶 *Service Evaluation:* ${t.serviceEvaluation}` : null,
+    t.categoryOfDissatisfaction ? `⚠️ *Dissatisfaction:* ${t.categoryOfDissatisfaction}` : null,
+    t.validationStatus ? `🛡️ *Validation:* ${t.validationStatus}` : null,
+    t.customerFeedback ? `💬 *Customer Feedback:*\n${t.customerFeedback}` : null,
+    ``,
+    `*━━━ 🎯 ROOT CAUSE ━━━*`,
+    toArr(t.reason).length ? `⚠️ *Reason:* ${toArr(t.reason).join(", ")}` : null,
+    toArr(t.subReason).length ? `🔍 *Sub-reason:* ${toArr(t.subReason).join(", ")}` : null,
+    toArr(t.rootCause).length ? `🎯 *Root Cause:* ${toArr(t.rootCause).join(", ")}` : null,
+    toArr(t.teamAccountability).length ? `⚖️ *Accountability:* ${toArr(t.teamAccountability).join(", ")}` : null,
+    toArr(t.responsible).length ? `👤 *Responsible:* ${toArr(t.responsible).join(", ")}` : null,
+    ``,
+    `*━━━ 👥 FIELD TEAM ━━━*`,
+    t.teamName ? `🚛 *Team:* ${t.teamName}` : null,
+    t.teamCompany ? `🏢 *Company:* ${t.teamCompany}` : null,
+    ``,
+    (t.operation || t.tarrifName || t.speed || t.ontType) ? `*━━━ ⚙️ SERVICE ━━━*` : null,
+    t.operation ? `🛠️ *Operation:* ${t.operation}` : null,
+    t.tarrifName ? `💰 *Tariff:* ${t.tarrifName}` : null,
+    t.speed ? `⚡ *Speed:* ${t.speed} Mbps` : null,
+    t.ontType ? `📡 *ONT:* ${t.ontType}` : null,
+    t.freeExtender && t.freeExtender !== "No" ? `📶 *Extender:* ${t.freeExtender}${t.extenderType ? ` (${t.extenderType})` : ""}` : null,
+  ];
+
+  return lines.filter((l) => l !== null).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+};

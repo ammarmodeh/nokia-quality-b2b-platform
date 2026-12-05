@@ -104,7 +104,10 @@ const Navbar = ({ toggleSidebar, isSidebarOpen }) => {
       const response = await api.get("/tasks/search-tasks", {
         params: { query },
       });
-      setSearchResults(response.data.filter((task) => !task.isDeleted));
+      const list = Array.isArray(response.data)
+        ? response.data
+        : (response.data?.installationTasks || []);
+      setSearchResults(list.filter((task) => !task.isDeleted));
     } catch (error) {
       console.error("Error searching tasks:", error);
     } finally {

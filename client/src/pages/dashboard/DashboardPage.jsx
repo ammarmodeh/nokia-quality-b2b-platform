@@ -17,7 +17,8 @@ import { PERIODS, resolvePeriod, yearsNeeded } from "./npsPeriods";
 import PeriodPicker from "../../components/ui/PeriodPicker";
 import { ACCOUNTABILITY_OPTIONS, accountabilityOf, filterByAccountability } from "../../utils/accountability";
 
-const TeamViolationTracker = lazy(() => import("../../components/TeamViolationTracker"));
+const loadTracker = () => import("../../components/TeamViolationTracker");
+const TeamViolationTracker = lazy(loadTracker);
 const SamplesTokenDialog = lazy(() => import("../../components/SamplesTokenDialog"));
 
 const DashboardPage = () => {
@@ -54,6 +55,10 @@ const DashboardPage = () => {
   const [updatedAt, setUpdatedAt] = useState(null);
   const [refresh, setRefresh] = useState(0);
   const [samplesOpen, setSamplesOpen] = useState(false);
+  // start the tracker download alongside the data instead of after it
+  useEffect(() => {
+    loadTracker().catch(() => {});
+  }, []);
   // Explicit refresh: drop cached reference data so the dashboard and tracker share one fresh request each.
   const reload = useCallback(() => {
     clearCachedGet("/samples-token/");

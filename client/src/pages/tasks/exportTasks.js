@@ -1,4 +1,3 @@
-import XLSX from "xlsx-js-style";
 import { taxonomyOfTask } from "../../constants/taxonomy";
 import { npsType, taskDate } from "./taskUtils";
 
@@ -37,7 +36,8 @@ export const TASK_COLUMNS = [
 ];
 
 /** Styled XLSX (bold frozen header, autofilter, widths, date format) or CSV. */
-export function exportTasks(tasks, { format = "xlsx", filename = "tasks" } = {}) {
+export async function exportTasks(tasks, { format = "xlsx", filename = "tasks" } = {}) {
+  const { default: XLSX } = await import("xlsx-js-style"); // loaded on first export, not with the page
   const header = TASK_COLUMNS.map((c) => c[0]);
   const rows = tasks.map((t) => TASK_COLUMNS.map(([, get]) => get(t) ?? ""));
   const ws = XLSX.utils.aoa_to_sheet([header, ...rows], { cellDates: true });

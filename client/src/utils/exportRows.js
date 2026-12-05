@@ -1,10 +1,10 @@
-import XLSX from "xlsx-js-style";
-
+// The spreadsheet library (~850 KB) loads on first export, not with the page.
 /**
  * Export rows as a styled XLSX (bold frozen header, autofilter, widths, dates)
- * or CSV. columns: [[header, (row) => value], ...]. Returns the file name; throws if it can't be built.
+ * or CSV. columns: [[header, (row) => value], ...]. Resolves to the file name; rejects if it can't be built.
  */
-export function exportRows(rows, columns, { format = "xlsx", filename = "export", sheet = "Sheet1" } = {}) {
+export async function exportRows(rows, columns, { format = "xlsx", filename = "export", sheet = "Sheet1" } = {}) {
+  const { default: XLSX } = await import("xlsx-js-style");
   const header = columns.map((c) => c[0]);
   const body = rows.map((r) => columns.map(([, get]) => {
     const v = get(r);

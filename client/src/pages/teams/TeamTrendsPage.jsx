@@ -43,13 +43,13 @@ const samplesHint = (teamSum, official) => {
 const COLUMNS = [
   { key: "rank", label: "Rank", align: "right", get: (r) => r.rank ?? Infinity, render: (r) => r.rank ?? "—" },
   { key: "teamName", label: "Team", get: (r) => r.teamName.toLowerCase() },
-  { key: "perSamplePct", label: "DVOC / sample", align: "right", get: (r) => r.perSamplePct, render: (r) => fmtPct(r.perSamplePct), title: "Accountable DVOC ÷ (survey samples − non-accountable)" },
-  { key: "perOnlinePct", label: "DVOC / online", align: "right", get: (r) => r.perOnlinePct, render: (r) => fmtPct(r.perOnlinePct), title: "Accountable DVOC ÷ online transactions" },
+  { key: "perSamplePct", label: "Acc. DVOC / sample", align: "right", get: (r) => r.perSamplePct, render: (r) => fmtPct(r.perSamplePct), title: "Accountable DVOC ÷ (survey samples − non-accountable)" },
+  { key: "perOnlinePct", label: "Acc. DVOC / online", align: "right", get: (r) => r.perOnlinePct, render: (r) => fmtPct(r.perOnlinePct), title: "Accountable DVOC ÷ online transactions" },
   { key: "reachOwned", label: "REACH owned", align: "right", get: (r) => r.reachOwned, render: (r) => fmtNum(r.reachOwned), title: "RCA rows whose owner is REACH, accountable or not (a task with two REACH rows counts twice)" },
   { key: "accountable", label: "Accountable", align: "right", get: (r) => r.accountable, render: (r) => fmtNum(r.accountable) },
   { key: "dvoc", label: "All DVOC", align: "right", get: (r) => r.dvoc, render: (r) => fmtNum(r.dvoc) },
   { key: "samples", label: "Samples", align: "right", get: (r) => r.samples, render: (r) => fmtNum(r.samples) },
-  { key: "adjustedSamples", label: "Net samples", align: "right", get: (r) => r.adjustedSamples, render: (r) => fmtNum(r.adjustedSamples), title: "Survey samples − non-accountable DVOC (the DVOC / sample denominator)" },
+  { key: "adjustedSamples", label: "Net samples", align: "right", get: (r) => r.adjustedSamples, render: (r) => fmtNum(r.adjustedSamples), title: "Survey samples − non-accountable DVOC (the Acc. DVOC / sample denominator)" },
   { key: "online", label: "Online", align: "right", get: (r) => r.online, render: (r) => fmtNum(r.online) },
   { key: "change", label: "vs previous", align: "right", get: (r) => r.change, render: null },
 ];
@@ -93,7 +93,7 @@ const ChartTooltip = ({ active, payload, metric }) => {
           <TipRow label="− Non-accountable DVOC" value={r.notAccountable.toLocaleString()} />
           <TipRow label="= Net samples" value={r.adjustedSamples.toLocaleString()} strong />
           <TipRow label="Accountable DVOC" value={r.accountable.toLocaleString()} strong color="var(--danger)" />
-          <TipRow label="DVOC / survey sample" value={r.perSamplePct == null ? "—" : `${r.perSamplePct}%`} strong />
+          <TipRow label="Acc. DVOC / survey sample" value={r.perSamplePct == null ? "—" : `${r.perSamplePct}%`} strong />
         </>
       ) : (
         <TipRow label="Accountable DVOC" value={`${r.accountable} of ${r.dvoc} DVOC`} strong />
@@ -215,9 +215,9 @@ const TeamTrendsPage = () => {
 
   const onSort = (key) => setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: key === "teamName" || key === "rank" ? "asc" : "desc" }));
 
-  const onExport = () => {
+  const onExport = async () => {
     try {
-      const name = exportRows(
+      const name = await exportRows(
         visible,
         [
           ["Rank", (r) => r.rank],
@@ -296,14 +296,14 @@ const TeamTrendsPage = () => {
                 } hint={worst ? `${metric.format(worst[metric.field])} · ${metric.label.toLowerCase()}` : "No accountable DVOC"} sx={{ gridColumn: { xs: "1 / -1", md: "auto" } }} icon={<TrendingUpOutlined sx={{ fontSize: 15 }} />} />
               <StatCard label="Accountable DVOC" value={fmtNum(summary.accountable)} hint={`of ${fmtNum(summary.dvoc)} DVOC`} delta={delta("accountable")} goodWhen="down" />
               <StatCard
-                label="DVOC / survey sample"
+                label="Acc. DVOC / survey sample"
                 value={fmtPct(summary.perSamplePct)}
                 hint={samplesHint(summary.samples, current.officialSamples)}
                 delta={delta("perSamplePct")}
                 deltaSuffix=" pts"
                 goodWhen="down"
               />
-              <StatCard label="DVOC / online" value={fmtPct(summary.perOnlinePct)} hint={summary.online != null ? `${fmtNum(summary.online)} online` : "No online data"} delta={delta("perOnlinePct")} deltaSuffix=" pts" goodWhen="down" />
+              <StatCard label="Acc. DVOC / online" value={fmtPct(summary.perOnlinePct)} hint={summary.online != null ? `${fmtNum(summary.online)} online` : "No online data"} delta={delta("perOnlinePct")} deltaSuffix=" pts" goodWhen="down" />
               <StatCard label="REACH ownership" value={fmtNum(summary.reachOwned)} hint={summary.accountableNoReach ? `RCA rows owned by REACH · ${summary.accountableNoReach} accountable task${summary.accountableNoReach === 1 ? " has" : "s have"} no REACH owner` : "RCA rows owned by REACH"} delta={delta("reachOwned")} goodWhen="down" />
             </Box>
 

@@ -1,5 +1,4 @@
 import moment from "moment";
-import * as XLSX from "xlsx";
 
 /////////////////////////////////////////////////////// Functions ////////////////////////////////////////////////////////////////
 
@@ -122,7 +121,8 @@ export const getTeamViolations = (tasks) => {
 };
 
 // Export function for Excel
-export const exportToExcel = (rows, columns) => {
+export const exportToExcel = async (rows, columns) => {
+  const XLSX = await import("xlsx"); // loaded on demand
   const data = rows.map((row) =>
     columns.reduce((acc, column) => {
       acc[column.field] = row[column.field];

@@ -14,6 +14,8 @@ import mongoose from "mongoose";
 import fs from "fs";
 import PreventionStrategy from "../models/preventionStrategyModel.js";
 import SamplesToken from "../models/samplesTokenModel.js";
+import { FieldTeamsSchema } from "../models/fieldTeamsModel.js";
+import { MaintenanceTask, MaintenanceTeam } from "../models/maintenanceModels.js";
 import path from "path";
 import { fileURLToPath } from 'url';
 
@@ -750,13 +752,87 @@ export const restoreTaskFromArchive = async (req, res) => {
   }
 }
 
+const escapeRegex = (s) => s.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&");
+
 export const searchTasks = async (req, res) => {
   const { query } = req.query;
+  if (!query || !query.trim()) {
+    return res.json({
+      installationTasks: [],
+      maintenanceTasks: [],
+      installationTeams: [],
+      maintenanceTeams: [],
+    });
+  }
+
+  const q = query.trim();
+  const rx = new RegExp(escapeRegex(q), "i");
+  const numQ = Number(q);
+  const isNum = Number.isFinite(numQ) && !isNaN(numQ);
+
   try {
-    const tasks = await TaskSchema.find({ slid: { $regex: query, $options: 'i' } });
-    res.json(tasks);
+    // 1. Search Maintenance Teams and Field Teams first
+    const [maintenanceTeams, installationTeams] = await Promise.all([
+      MaintenanceTeam.find({
+        $or: [{ teamName: rx }, { teamCode: rx }, { company: rx }],
+      })
+        .select("_id teamName teamCode company status")
+        .limit(6)
+        .lean(),
+
+      FieldTeamsSchema.find({
+        $or: [{ teamName: rx }, { teamCode: rx }, { teamCompany: rx }],
+      })
+        .select("_id teamName teamCode teamCompany contactNumber")
+        .limit(6)
+        .lean(),
+    ]);
+
+    const matchingMaintTeamIds = maintenanceTeams.map((t) => t._id);
+
+    const taskOrConditions = [
+      { slid: rx },
+      { teamName: rx },
+      { customerName: rx },
+    ];
+    if (isNum) {
+      taskOrConditions.push({ requestNumber: numQ });
+    }
+
+    // 2. Search Installation Tasks and Maintenance Tasks
+    const [installationTasks, maintenanceTasks] = await Promise.all([
+      TaskSchema.find({
+        isDeleted: { $ne: true },
+        $or: taskOrConditions,
+      })
+        .select("_id slid customerName requestNumber teamName teamCompany status priority evaluationScore")
+        .limit(8)
+        .lean(),
+
+      MaintenanceTask.find({
+        $or: [
+          { slid: rx },
+          { taskNumber: rx },
+          { ticketNumber: rx },
+          { customerName: rx },
+          ...(matchingMaintTeamIds.length ? [{ team: { $in: matchingMaintTeamIds } }] : []),
+        ],
+      })
+        .populate("team", "teamName teamCode company")
+        .select("_id slid taskNumber ticketNumber customerName team status priority")
+        .limit(8)
+        .lean(),
+    ]);
+
+    res.json({
+      installationTasks,
+      maintenanceTasks,
+      installationTeams,
+      maintenanceTeams,
+    });
   } catch (error) {
-    res.status(500).send("Error fetching tasks");
+    console.error("Error in searchTasks:", error);
+    res.status(500).json({ error: "Error fetching search results" });
   }
 };
 

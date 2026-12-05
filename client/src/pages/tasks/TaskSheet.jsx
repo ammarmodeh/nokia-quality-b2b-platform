@@ -5,6 +5,7 @@ import EditOutlined from "@mui/icons-material/EditOutlined";
 import ConfirmationNumberOutlined from "@mui/icons-material/ConfirmationNumberOutlined";
 import DeleteOutline from "@mui/icons-material/DeleteOutline";
 import ContentCopy from "@mui/icons-material/ContentCopy";
+import { FaWhatsapp } from "react-icons/fa";
 import { toast } from "sonner";
 import api from "../../api/api";
 import Sheet from "../../components/ui/Sheet";
@@ -14,7 +15,7 @@ import Badge from "../../components/ui/Badge";
 import { UserAvatar } from "../../components/ui/AvatarGroup";
 import { taxonomyOfTask } from "../../constants/taxonomy";
 import TaxonomyBadge from "../../components/ui/TaxonomyBadge";
-import { PRIORITIES, STATUSES, npsType, fmtDate, taskTitle } from "./taskUtils";
+import { PRIORITIES, STATUSES, npsType, fmtDate, taskTitle, formatTaskWhatsApp } from "./taskUtils";
 
 const arr = (v) => (Array.isArray(v) ? v.filter(Boolean) : v ? [v] : []);
 
@@ -72,6 +73,22 @@ const TaskSheet = ({ task, open, onClose, users, onPatch, onEdit, onRecordTicket
   const tickets = [...(task.tickets || (loaded.id === task._id ? loaded.tickets : []))].sort((a, b) => new Date(b.timestamp || b.createdAt) - new Date(a.timestamp || a.createdAt));
   const assigned = (task.assignedTo || []).map((u) => users.find((x) => x._id === (u?._id || u)) || u).filter((u) => u && typeof u === "object");
 
+  const handleCopyWhatsApp = () => {
+    const text = formatTaskWhatsApp(task);
+    if (!text) return;
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text);
+    } else {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      document.body.removeChild(textarea);
+    }
+    toast.success("WhatsApp format copied to clipboard");
+  };
+
   return (
     <>
       <Sheet
@@ -93,12 +110,33 @@ const TaskSheet = ({ task, open, onClose, users, onPatch, onEdit, onRecordTicket
               title={`Request #${task.requestNumber || "—"} · ${task.customerName || "Task"}`}
               slid={task.slid}
             />
+            <Tooltip title="Copy WhatsApp format">
+              <IconButton
+                size="small"
+                onClick={handleCopyWhatsApp}
+                aria-label="Copy WhatsApp format"
+                sx={{
+                  color: "#25D366",
+                  "&:hover": { bgcolor: "rgba(37, 211, 102, 0.12)" },
+                }}
+              >
+                <FaWhatsapp size={18} />
+              </IconButton>
+            </Tooltip>
             <Tooltip title="More actions">
               <IconButton size="small" onClick={(e) => setMenu(e.currentTarget)} aria-label="More actions" sx={{ color: "var(--text-muted)" }}>
                 <MoreHoriz fontSize="small" />
               </IconButton>
             </Tooltip>
             <Menu anchorEl={menu} open={Boolean(menu)} onClose={() => setMenu(null)} anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}>
+              <MenuItem
+                onClick={() => {
+                  setMenu(null);
+                  handleCopyWhatsApp();
+                }}
+              >
+                <ListItemIcon><FaWhatsapp size={18} style={{ color: "#25D366" }} /></ListItemIcon>Copy WhatsApp format
+              </MenuItem>
               <MenuItem
                 onClick={() => {
                   setMenu(null);

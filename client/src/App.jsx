@@ -16,7 +16,10 @@ const SHOW_OUT_OF_SCOPE_PAGES = false;
 
 // Lazy load pages
 const Layout = lazy(() => import("./components/shell/AppLayout.jsx"));
-const Dashboard = lazy(() => import("./pages/dashboard/DashboardPage"));
+// The two busiest pages are prefetched once the app is idle, so switching to them never waits on a download.
+const loadDashboard = () => import("./pages/dashboard/DashboardPage");
+const loadTasksPage = () => import("./pages/tasks/TasksPage");
+const Dashboard = lazy(loadDashboard);
 const AssignedToMe = lazy(() => import("./pages/AssignedToMe"));
 const Trash = lazy(() => import("./pages/Trash"));
 const TaskViewPage = lazy(() => import("./pages/TaskViewPage"));
@@ -33,7 +36,7 @@ const AdminSuggestionsDashboard = lazy(() => import("./components/AdminSuggestio
 const MemberSuggestionsDashboard = lazy(() => import("./components/MemberSuggestionsDashboard"));
 const PoliciesList = lazy(() => import("./components/PoliciesList"));
 const AllTasksList = lazy(() => import("./pages/AllTasksList"));
-const TasksPage = lazy(() => import("./pages/tasks/TasksPage"));
+const TasksPage = lazy(loadTasksPage);
 const FieldTeamLogin = lazy(() => import("./pages/FieldTeamLogin"));
 const QuizResults = lazy(() => import("./pages/QuizResults"));
 const FieldTeamForm = lazy(() => import("./pages/FieldTeams"));
@@ -127,6 +130,17 @@ const RenamedRoute = ({ from, to }) => {
 };
 
 const App = () => {
+  const signedIn = useSelector((s) => Boolean(s?.auth?.user));
+  React.useEffect(() => {
+    if (!signedIn) return undefined;
+    const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1500));
+    const cancel = window.cancelIdleCallback || clearTimeout;
+    const id = idle(() => {
+      loadDashboard().catch(() => {});
+      loadTasksPage().catch(() => {});
+    });
+    return () => cancel(id);
+  }, [signedIn]);
   const router = React.useMemo(() => createBrowserRouter(
     createRoutesFromElements(
       <>

@@ -58,6 +58,15 @@
         "process.env.API_PROXY_TARGET='http://127.0.0.1:5066';process.env.VITE_CACHE_DIR='node_modules/.vite-perf';process.chdir('client');require('child_process').spawn(process.execPath,[require('path').resolve('node_modules/vite/bin/vite.js'),'--port','3066','--strictPort'],{stdio:'inherit'})"
       ],
       "port": 3066
+    },
+    {
+      "name": "perf-preview",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "process.env.API_PROXY_TARGET='http://127.0.0.1:5066';process.chdir('client');require('child_process').spawn(process.execPath,[require('path').resolve('node_modules/vite/bin/vite.js'),'preview','--outDir','node_modules/.perf-dist','--port','4066','--strictPort'],{stdio:'inherit'})"
+      ],
+      "port": 4066
     }
   ]
 }

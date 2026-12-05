@@ -184,8 +184,8 @@ const MonthlyPerformanceChart = ({ months }) => {
 // "Rank by" options for the team table filters (highest first).
 const RANK_BY = [
   { value: "accountable", label: "Accountable DVOC" },
-  { value: "dvocSamplePct", label: "DVOC / Sample %" },
-  { value: "dvocOnlinePct", label: "DVOC / Online %" },
+  { value: "dvocSamplePct", label: "Acc. DVOC / Sample %" },
+  { value: "dvocOnlinePct", label: "Acc. DVOC / Online %" },
   { value: "dvoc", label: "DVOC" },
   { value: "unmatchedDvoc", label: "DVOC without samples" },
   { value: "samplesToken", label: "Samples token" },
@@ -275,11 +275,11 @@ const TeamMatrix = () => {
         );
       },
     },
-    { field: "unmatchedDvoc", headerName: "DVOC without samples", description: "DVOC in months where no team samples are entered — left out of DVOC / Sample %", type: "number", width: 160, valueGetter: (v) => v || 0, renderCell: (p) => (p.value ? <Box component="span" sx={{ color: "var(--warning)", fontWeight: 600 }}>{p.value}</Box> : "—") },
+    { field: "unmatchedDvoc", headerName: "DVOC without samples", description: "DVOC in months where no team samples are entered — left out of Acc. DVOC / Sample %", type: "number", width: 160, valueGetter: (v) => v || 0, renderCell: (p) => (p.value ? <Box component="span" sx={{ color: "var(--warning)", fontWeight: 600 }}>{p.value}</Box> : "—") },
     { field: "adjustedSamples", headerName: "Adjusted samples", description: "Samples − non-accountable DVOC, months with samples only", type: "number", width: 140, valueGetter: (v) => v || 0, renderCell: num },
-    { field: "dvocSamplePct", headerName: "DVOC / Sample %", description: "Accountable ÷ adjusted samples, over months that have samples", type: "number", width: 135, valueGetter: (v) => (v !== null && v !== undefined ? v : null), renderCell: pctCell },
+    { field: "dvocSamplePct", headerName: "Acc. DVOC / Sample %", description: "Accountable ÷ adjusted samples, over months that have samples", type: "number", width: 155, valueGetter: (v) => (v !== null && v !== undefined ? v : null), renderCell: pctCell },
     { field: "onlineTotal", headerName: "Total online", type: "number", width: 115, valueGetter: (v) => v || 0, renderCell: num },
-    { field: "dvocOnlinePct", headerName: "DVOC / Online %", description: "Accountable ÷ online transactions, over months that have online data", type: "number", width: 135, valueGetter: (v) => (v !== null && v !== undefined ? v : null), renderCell: pctCell },
+    { field: "dvocOnlinePct", headerName: "Acc. DVOC / Online %", description: "Accountable ÷ online transactions, over months that have online data", type: "number", width: 155, valueGetter: (v) => (v !== null && v !== undefined ? v : null), renderCell: pctCell },
     { field: "total", headerName: "Tracker records", type: "number", width: 130, valueGetter: (v) => v || 0, renderCell: num },
     ...otherCategories.map((c) => ({ field: `c:${c}`, headerName: c, type: "number", width: 120, renderHeader: () => <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}><Box sx={{ width: 8, height: 8, borderRadius: "50%", backgroundColor: taxonomyByLabel[c]?.color }} /><span>{c}</span></Box> })),
     { field: "lab", headerName: "Lab avg", width: 100, valueGetter: (v) => v?.average ?? null, renderCell: (p) => pct(p.row.lab) },
@@ -297,8 +297,8 @@ const TeamMatrix = () => {
       name: "Teams",
       header: [
         "Team", "Current code", "Company", "Period",
-        "Samples token", "DVOC", "Accountable DVOC", "Months with samples", "Months with DVOC", "DVOC without samples", "Adjusted samples", "DVOC / Sample %",
-        "Total online", "DVOC / Online %",
+        "Samples token", "DVOC", "Accountable DVOC", "Months with samples", "Months with DVOC", "DVOC without samples", "Adjusted samples", "Acc. DVOC / Sample %",
+        "Total online", "Acc. DVOC / Online %",
         "Tracker records",
         ...otherCategories,
         "Lab avg %", "Lab count", "OJT avg %", "OJT count", "Technical avg %", "Technical count",
@@ -348,7 +348,7 @@ const TeamMatrix = () => {
       </Box>
       <Box sx={{ p: 1.25, mb: 1.5, borderRadius: "8px", border: "1px solid var(--border)", backgroundColor: "var(--surface-subtle)" }}>
         <Typography sx={{ fontSize: 12.5, color: "var(--text-secondary)" }}>
-          <strong>Cumulative</strong> per team for <strong>{periodLabel}</strong>. DVOC / Sample % and DVOC / Online % only use months where that team’s samples / online data are entered, so missing months don’t inflate the rate.
+          <strong>Cumulative</strong> per team for <strong>{periodLabel}</strong>. Acc. DVOC / Sample % and Acc. DVOC / Online % only use months where that team’s samples / online data are entered, so missing months don’t inflate the rate.
           {gaps > 0 && <> {gaps} team{gaps === 1 ? " has" : "s have"} DVOC in months without samples — see “DVOC without samples”.</>}
           {isAll && <> “All time” mixes years with very different data; pick a period to compare teams fairly.</>}
           {topN ? <> Showing the top {topN} by {rankLabel}.</> : null}

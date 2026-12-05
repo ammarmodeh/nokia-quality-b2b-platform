@@ -63,11 +63,11 @@ const SafeDeleteDialog = ({ open, onClose, records: incoming = [], noun = { one:
   const label = count === 1 ? noun.one : noun.many;
   const ready = Boolean(exported) && phrase.trim() === DELETE_PHRASE && count > 0 && !failed.length;
 
-  const doExport = () => {
+  const doExport = async () => {
     setExportError(null);
     try {
       if (!exportColumns?.length) throw new Error("No columns to export");
-      const file = exportRows(records, exportColumns, { format: "xlsx", filename: `${exportFilename}-backup` });
+      const file = await exportRows(records, exportColumns, { format: "xlsx", filename: `${exportFilename}-backup` });
       setExported(file || `${exportFilename}-backup.xlsx`);
     } catch (e) {
       setExported(null);

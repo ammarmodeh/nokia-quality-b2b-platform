@@ -442,7 +442,20 @@ export const listTasks = handle(async (req, res) => {
   }
   if (req.query.q) {
     const rx = new RegExp(escapeRegex(req.query.q.trim()), "i");
-    filter.$or = [{ slid: rx }, { taskNumber: rx }, { ticketNumber: rx }, { customerName: rx }, { contactNumber: rx }, { customerComplaint: rx }, { fiberCategory: rx }, { customerFeedback: rx }, { teamFeedback: rx }];
+    const matchedTeams = await MaintenanceTeam.find({ teamName: rx }).select("_id").lean();
+    const teamIds = matchedTeams.map((t) => t._id);
+    filter.$or = [
+      { slid: rx },
+      { taskNumber: rx },
+      { ticketNumber: rx },
+      { customerName: rx },
+      { contactNumber: rx },
+      { customerComplaint: rx },
+      { fiberCategory: rx },
+      { customerFeedback: rx },
+      { teamFeedback: rx },
+      ...(teamIds.length ? [{ team: { $in: teamIds } }] : []),
+    ];
   }
   const SORTS = { newest: { createdAt: -1 }, oldest: { createdAt: 1 }, due: { dueDate: 1, createdAt: -1 }, updated: { updatedAt: -1 } };
   const sort = SORTS[req.query.sort] || SORTS.newest;

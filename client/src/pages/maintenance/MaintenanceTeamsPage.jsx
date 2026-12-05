@@ -246,6 +246,10 @@ const MaintenanceTeamsPage = () => {
   const { teams, loading, error, reload } = useMaintenanceTeams(status === "all" ? {} : { status });
   const [editing, setEditing] = useState(null); // null | "new" | team
   const [openId, setOpenId] = useState(null);
+  const linkedTeam = params.get("team");
+  useEffect(() => {
+    if (linkedTeam) setOpenId(linkedTeam);
+  }, [linkedTeam]);
   const [deleting, setDeleting] = useState(null);
   const [deleteError, setDeleteError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -256,12 +260,14 @@ const MaintenanceTeamsPage = () => {
   }, [teams, q]);
 
   const columns = [
-    { key: "teamName", label: "Team", render: (t) => (
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-        <span style={{ color: "var(--text)", fontWeight: 500 }}>{t.teamName}</span>
-        {t.teamCode && <Typography component="span" sx={{ fontSize: 11.5, fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}>{t.teamCode}</Typography>}
-      </Box>
-    ) },
+    {
+      key: "teamName", label: "Team", render: (t) => (
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          <span style={{ color: "var(--text)", fontWeight: 500 }}>{t.teamName}</span>
+          {t.teamCode && <Typography component="span" sx={{ fontSize: 11.5, fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}>{t.teamCode}</Typography>}
+        </Box>
+      )
+    },
     { key: "tasks", label: "Tasks", align: "right", render: (t) => t.stats.tasks },
     { key: "resolved", label: "Resolved", align: "right", render: (t) => t.stats.resolvedTasks || 0 },
     { key: "samples", label: "Samples", align: "right", render: (t) => t.stats.samples.toLocaleString() },
@@ -283,13 +289,15 @@ const MaintenanceTeamsPage = () => {
         </Button>
       ),
     },
-    ...(isAdmin ? [{ key: "actions", label: "", align: "right", render: (t) => (
-      <Tooltip title="Delete team">
-        <IconButton size="small" aria-label={`Delete ${t.teamName}`} onClick={(e) => { e.stopPropagation(); setDeleteError(null); setDeleting(t); }}>
-          <DeleteOutline sx={{ fontSize: 17 }} />
-        </IconButton>
-      </Tooltip>
-    ) }] : []),
+    ...(isAdmin ? [{
+      key: "actions", label: "", align: "right", render: (t) => (
+        <Tooltip title="Delete team">
+          <IconButton size="small" aria-label={`Delete ${t.teamName}`} onClick={(e) => { e.stopPropagation(); setDeleteError(null); setDeleting(t); }}>
+            <DeleteOutline sx={{ fontSize: 17 }} />
+          </IconButton>
+        </Tooltip>
+      )
+    }] : []),
   ];
 
   const saved = () => {
@@ -330,7 +338,18 @@ const MaintenanceTeamsPage = () => {
       </SectionCard>
 
       <TeamFormDialog open={Boolean(editing)} team={editing === "new" ? null : editing} onClose={() => setEditing(null)} onSaved={(t) => { saved(); if (openId === t._id) setOpenId(null); }} />
-      <TeamSheet teamId={openId} onClose={() => setOpenId(null)} onEdit={(t) => { setOpenId(null); setEditing(t); }} />
+      <TeamSheet
+        teamId={openId}
+        onClose={() => {
+          setOpenId(null);
+          if (params.get("team")) {
+            const next = new URLSearchParams(params);
+            next.delete("team");
+            setParams(next, { replace: true });
+          }
+        }}
+        onEdit={(t) => { setOpenId(null); setEditing(t); }}
+      />
       <ConfirmDialog
         open={Boolean(deleting)}
         danger

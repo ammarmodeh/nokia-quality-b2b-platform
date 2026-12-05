@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import SessionDialogs from "./ViolationSessionDialogs";
 import api from "../api/api";
 import { cachedGet } from "../api/requestCache";
-import * as XLSX from 'xlsx';
 import ViolationTable from "./violations/ViolationTable";
 import { isTeamAccountable } from "../utils/accountability";
 
@@ -290,7 +289,8 @@ const TeamViolationTracker = ({ tasks, initialFieldTeams = [], onTaskUpdated, te
     }
   }, [fieldTeams, viewSessionsDialogOpen, selectedTeamIdForSession]);
 
-  const exportToExcel = () => {
+  const exportToExcel = async () => {
+    const XLSX = await import("xlsx"); // loaded on demand, keeps it out of the dashboard bundle
     // Enhance rows with theoretical Online Test Score for export
     const enhancedExportRows = rows.map(row => ({
       ...row,

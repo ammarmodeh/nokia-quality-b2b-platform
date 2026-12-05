@@ -1,7 +1,6 @@
 import { format } from "date-fns";
 import { TAXONOMY, taxonomyOfIssue, taxonomyOfTask } from "../../constants/taxonomy";
 import { ENTITIES } from "./entities";
-import { downloadWorkbook } from "./parse";
 
 export const SPLITS = [
   { value: "none", label: "One sheet" },
@@ -45,7 +44,8 @@ export const exportSheetsFor = (entity, rows, columns, split = "none") => {
 };
 
 /** Import template: headers + one example row, plus a "Lists" sheet of valid values. */
-export const downloadTemplate = (entity) => {
+export const downloadTemplate = async (entity) => {
+  const { downloadWorkbook } = await import("./parse"); // spreadsheet library loads on demand
   const def = ENTITIES[entity];
   const example = {
     text: "Example",

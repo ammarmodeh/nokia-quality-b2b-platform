@@ -80,6 +80,20 @@ export const deleteOnlineBatch = async (req, res) => {
 };
 
 // ---------------------------------------------------------------------------
+// DELETE /api/team-online/period?year=2026&month=11
+// Deletes every uploaded online-transactions row for the given year & month.
+// ---------------------------------------------------------------------------
+export const deleteOnlinePeriod = async (req, res) => {
+  const year = Number(req.query.year);
+  const month = Number(req.query.month);
+  if (!Number.isInteger(year) || year < 2000 || year > 2100 || !Number.isInteger(month) || month < 1 || month > 12) {
+    return res.status(400).json({ message: 'Valid year and month (1–12) are required.' });
+  }
+  const result = await TeamOnlineData.deleteMany({ year, month });
+  res.json({ message: 'Month deleted', deleted: result.deletedCount, year, month });
+};
+
+// ---------------------------------------------------------------------------
 // GET /api/team-online/summary
 // Returns a merged view: for every (year, month, teamName) combination that
 // has online data → join with samples + DVOC issues.

@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import XLSX from 'xlsx-js-style';
 import api from '../api/api';
 import AppDialog from './ui/AppDialog';
+import ConfirmDialog from './ui/ConfirmDialog';
 import { useSelector } from 'react-redux';
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
@@ -26,8 +27,8 @@ const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov
 // "Rank by" for the per-month table (highest first). Values derive like the table's own columns.
 const ONLINE_RANK_BY = [
   { value: 'accountable',   label: 'Accountable DVOC' },
-  { value: 'dvocSamplePct', label: 'DVOC / Sample %' },
-  { value: 'dvocOnlinePct', label: 'DVOC / Online %' },
+  { value: 'dvocSamplePct', label: 'Acc. DVOC / Sample %' },
+  { value: 'dvocOnlinePct', label: 'Acc. DVOC / Online %' },
   { value: 'dvoc',          label: 'DVOC' },
   { value: 'samplesToken',  label: 'Samples token' },
   { value: 'online',        label: 'Online Tx' },
@@ -431,6 +432,9 @@ const OnlineSectionManager = ({ sx, defaultFilterTeam }) => {
   const [rows, setRows]       = useState([]);
   const [loading, setLoading] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [removeOpen, setRemoveOpen] = useState(false);
+  const [removePeriodKey, setRemovePeriodKey] = useState('');
+  const [removing, setRemoving] = useState(false);
   const [filterYear,  setFilterYear]  = useState('');
   const [filterMonth, setFilterMonth] = useState('');
   const [filterTeam,  setFilterTeam]  = useState(defaultFilterTeam || '');
@@ -453,6 +457,44 @@ const OnlineSectionManager = ({ sx, defaultFilterTeam }) => {
   const deleteRow = async (id) => {
     try { await api.delete(`/team-online/${id}`); setRows((p) => p.filter((r) => r._id !== id)); toast.success('Row deleted.'); }
     catch { toast.error('Delete failed.'); }
+  };
+
+  const availablePeriods = useMemo(() => {
+    const map = new Map();
+    for (const r of rows) {
+      const key = `${r.year}-${r.month}`;
+      const cur = map.get(key);
+      if (cur) cur.count += 1;
+      else map.set(key, { key, year: r.year, month: r.month, label: `${monthLabel(r.month)} ${r.year}`, count: 1 });
+    }
+    return [...map.values()].sort((a, b) => b.year - a.year || b.month - a.month);
+  }, [rows]);
+
+  const openRemoveMonth = () => {
+    if (!availablePeriods.length) return;
+    const exact = filterYear && filterMonth ? availablePeriods.find((p) => p.year === Number(filterYear) && p.month === Number(filterMonth)) : null;
+    const byMonth = !exact && filterMonth ? availablePeriods.find((p) => p.month === Number(filterMonth)) : null;
+    const byYear = !exact && !byMonth && filterYear ? availablePeriods.find((p) => p.year === Number(filterYear)) : null;
+    setRemovePeriodKey((exact || byMonth || byYear || availablePeriods[0]).key);
+    setRemoveOpen(true);
+  };
+
+  const selectedRemovePeriod = availablePeriods.find((p) => p.key === removePeriodKey) || null;
+
+  const confirmRemoveMonth = async () => {
+    if (!selectedRemovePeriod) return;
+    const { year, month, label } = selectedRemovePeriod;
+    setRemoving(true);
+    try {
+      const res = await api.delete('/team-online/period', { params: { year, month } });
+      setRows((p) => p.filter((r) => !(r.year === year && r.month === month)));
+      toast.success(`Removed ${res.data?.deleted ?? 0} row(s) for ${label}.`);
+      setRemoveOpen(false);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to remove month.');
+    } finally {
+      setRemoving(false);
+    }
   };
 
   const displayed = useMemo(() => {
@@ -491,7 +533,7 @@ const OnlineSectionManager = ({ sx, defaultFilterTeam }) => {
 
   const exportExcel = () => {
     const data = [
-      ['Year','Month','Team Code','Team Name','Online Tx','Samples token','DVOC','Accountable DVOC','Adjusted samples','Sample Rate %','DVOC / Sample %','DVOC / Online %','Notes'],
+      ['Year','Month','Team Code','Team Name','Online Tx','Samples token','DVOC','Accountable DVOC','Adjusted samples','Sample Rate %','Acc. DVOC / Sample %','Acc. DVOC / Online %','Notes'],
       ...displayed.map((r) => {
         const dvoc = r.dvoc ?? r.issuesFound ?? 0;
         const acc = r.accountable ?? 0;
@@ -551,6 +593,9 @@ const OnlineSectionManager = ({ sx, defaultFilterTeam }) => {
         </Box>
         <Button variant="outlined" size="small" startIcon={<RefreshOutlined sx={{ fontSize: 15 }} />} onClick={load} disabled={loading}>Refresh</Button>
         <Button variant="outlined" size="small" startIcon={<FileDownloadOutlined sx={{ fontSize: 15 }} />} onClick={exportExcel} disabled={!displayed.length}>Export</Button>
+        {isAdmin && availablePeriods.length > 0 && (
+          <Button variant="outlined" color="error" size="small" startIcon={<DeleteOutline sx={{ fontSize: 15 }} />} onClick={openRemoveMonth}>Remove month</Button>
+        )}
         {isAdmin && (
           <Button variant="contained" size="small" startIcon={<UploadFileOutlined sx={{ fontSize: 15 }} />} onClick={() => setUploadOpen(true)}>Upload sheet</Button>
         )}
@@ -571,9 +616,9 @@ const OnlineSectionManager = ({ sx, defaultFilterTeam }) => {
           <Divider orientation="vertical" flexItem sx={{ borderColor: 'var(--border)' }} />
           <KpiChip label="Sample Rate %"    value={pct(totals.sampleRate)} />
           <Divider orientation="vertical" flexItem sx={{ borderColor: 'var(--border)' }} />
-          <KpiChip label="DVOC / Sample %"  value={pct(totals.dvocSamplePct)}  color={totals.dvocSamplePct > 10 ? '#DC2626' : totals.dvocSamplePct > 5 ? '#D97706' : '#16A34A'} />
+          <KpiChip label="Acc. DVOC / Sample %" value={pct(totals.dvocSamplePct)} color={totals.dvocSamplePct > 10 ? '#DC2626' : totals.dvocSamplePct > 5 ? '#D97706' : '#16A34A'} />
           <Divider orientation="vertical" flexItem sx={{ borderColor: 'var(--border)' }} />
-          <KpiChip label="DVOC / Online %"  value={pct(totals.dvocOnlinePct)} />
+          <KpiChip label="Acc. DVOC / Online %" value={pct(totals.dvocOnlinePct)} />
         </Box>
       )}
 
@@ -615,8 +660,8 @@ const OnlineSectionManager = ({ sx, defaultFilterTeam }) => {
                 'Accountable DVOC',
                 'Adjusted samples',
                 'Sample Rate %',
-                'DVOC / Sample %',
-                'DVOC / Online %',
+                'Acc. DVOC / Sample %',
+                'Acc. DVOC / Online %',
                 'Notes',
                 ...(isAdmin ? [''] : []),
               ].map((h) => (
@@ -690,6 +735,34 @@ const OnlineSectionManager = ({ sx, defaultFilterTeam }) => {
       >
         <UploadContent onDone={() => { setUploadOpen(false); load(); }} />
       </AppDialog>
+
+      {/* Remove Month Dialog */}
+      <ConfirmDialog
+        open={removeOpen}
+        onClose={() => !removing && setRemoveOpen(false)}
+        onConfirm={confirmRemoveMonth}
+        title="Remove uploaded month"
+        description="Deletes all uploaded online-transaction rows for the selected month. Survey samples and DVOC tasks are not affected."
+        confirmLabel={selectedRemovePeriod ? `Remove ${selectedRemovePeriod.label}` : 'Remove month'}
+        danger
+        loading={removing}
+      >
+        <TextField
+          select
+          label="Uploaded month"
+          size="small"
+          fullWidth
+          value={removePeriodKey}
+          onChange={(e) => setRemovePeriodKey(e.target.value)}
+          sx={{ mt: 1 }}
+        >
+          {availablePeriods.map((p) => (
+            <MenuItem key={p.key} value={p.key}>
+              {p.label} ({p.count} {p.count === 1 ? 'row' : 'rows'})
+            </MenuItem>
+          ))}
+        </TextField>
+      </ConfirmDialog>
     </Box>
   );
 };

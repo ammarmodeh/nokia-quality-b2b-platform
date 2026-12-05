@@ -1,4 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
+import { clearPersisted } from "../../api/persistCache";
 
 const getInitialUser = () => {
   try {
@@ -30,6 +31,7 @@ const authSlice = createSlice({
       state.token = null;
       localStorage.removeItem("userInfo");
       localStorage.removeItem("accessToken");
+      clearPersisted(); // cached task rows on this device belong to the signed-out user
     },
     updateUser: (state, action) => {
       state.user = action.payload;
